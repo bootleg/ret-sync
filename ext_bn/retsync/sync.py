@@ -23,17 +23,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
-import binaryninjaui
-if 'qt_major_version' in binaryninjaui.__dict__ and binaryninjaui.qt_major_version == 6:
-    from PySide6 import QtCore
-    from PySide6.QtCore import Qt
-else:
-    from PySide2 import QtCore
-    from PySide2.QtCore import Qt
-
-from binaryninjaui import DockHandler
 from binaryninjaui import UIAction, UIActionHandler, UIContext, UIContextNotification
-from binaryninjaui import ViewFrame
 
 from binaryninja.plugin import BackgroundTaskThread, PluginCommand
 
@@ -52,7 +42,7 @@ from dataclasses import dataclass
 
 from .retsync import rsconfig as rsconfig
 from .retsync.rsconfig import rs_encode, rs_decode, rs_log, rs_debug, load_configuration
-from .retsync.rswidget import SyncDockWidget
+from .retsync.rswidget import SyncSidebarWidget
 
 
 class SyncHandler(object):
@@ -434,19 +424,6 @@ class ProgramManager(object):
         return self.opened.values()
 
     def list_dyn(self):
-        self.opened = {}
-        dock = DockHandler.getActiveDockHandler()
-        view_frame = dock.getViewFrame()
-
-        if view_frame:
-            frames = view_frame.parent()
-            for i in range(frames.count()):
-                widget = frames.widget(i)
-                vf = ViewFrame.viewFrameForWidget(widget)
-                if vf:
-                    file_name = vf.getFileContext().getFilename
-                    self.add(file_name)
-
         return self.opened
 
 
@@ -462,7 +439,6 @@ class SyncPlugin(UIContextNotification):
         self.pgm_mgr = ProgramManager()
 
         # binary ninja objects
-        self.widget = None
         self.view_frame = None
         self.view = None
         self.binary_view = None
@@ -478,11 +454,12 @@ class SyncPlugin(UIContextNotification):
         self.sync_mode_auto = True
         self.cb_trace_enabled = False
 
+    @property
+    def widget(self):
+        return SyncSidebarWidget._instance
+
     def init_widget(self):
-        dock_handler = DockHandler.getActiveDockHandler()
-        parent = dock_handler.parent()
-        self.widget = SyncDockWidget.create_widget("ret-sync plugin", parent)
-        dock_handler.addDockWidget(self.widget, Qt.BottomDockWidgetArea, Qt.Horizontal, True, False)
+        pass  # widget created by BN sidebar system via SyncSidebarWidgetType
 
     def OnAfterOpenFile(self, context, file, frame):
         self.pgm_mgr.add(file.getRawData().file.original_filename)
@@ -525,7 +502,8 @@ class SyncPlugin(UIContextNotification):
 
     def bootstrap(self, dialect):
         self.pgm_mgr.reset_bases()
-        self.widget.set_connected(dialect)
+        if self.widget:
+            self.widget.set_connected(dialect)
 
         if dialect in rsconfig.DBG_DIALECTS:
             self.dbg_dialect = rsconfig.DBG_DIALECTS[dialect]
@@ -535,14 +513,16 @@ class SyncPlugin(UIContextNotification):
         self.sync_enabled = False
         self.cb_trace_enabled = False
         self.current_pgm = None
-        self.widget.reset_client()
+        if self.widget:
+            self.widget.reset_client()
 
     def broadcast(self, msg):
         self.client.send(rs_encode(msg))
         rs_log(msg)
 
     def set_program(self, pgm):
-        self.widget.set_program(pgm)
+        if self.widget:
+            self.widget.set_program(pgm)
         if not self.pgm_mgr.exists(pgm):
             return
         self.sync_enabled = True
@@ -590,9 +570,10 @@ class SyncPlugin(UIContextNotification):
             rs_log('error while switching tabs')
 
     def trigger_action(self, action: str):
-        handler = UIActionHandler().actionHandlerFromWidget(
-            DockHandler.getActiveDockHandler().parent())
-        handler.executeAction(action)
+        ctx = UIContext.activeContext()
+        if ctx:
+            handler = UIActionHandler().actionHandlerFromWidget(ctx.mainWindow())
+            handler.executeAction(action)
 
     # check if address is within a valid segment
     def is_safe(self, offset):
@@ -786,6 +767,7 @@ class SyncPlugin(UIContextNotification):
         if self.client_listener:
             self.client_listener.cancel()
             self.client_listener = None
-            self.widget.reset_status()
+            if self.widget:
+                self.widget.reset_status()
         else:
             rs_log('not listening')
