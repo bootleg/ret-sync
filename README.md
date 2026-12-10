@@ -303,34 +303,62 @@ are generated in the `%TMP%` folder with a name pattern `retsync.%s.err` .
 
 ### Build the Ghidra extension
 
-Either use the pre-built version from the `ext_ghidra/dist` folder or follow the instruction to build it.
-Each extension build only supports the version of Ghidra specified in the plugin's file name.
-E.g. `ghidra_9.1_PUBLIC_20191104_retsync.zip` is for Ghidra 9.1 Public.
+A pre-built archive from `ext_ghidra/dist` works only if the Ghidra version in
+its file name matches yours. Otherwise build it.
 
-1. Install Ghidra
-2. Install gradle
+Do not use your distribution's `gradle` package. It is often too old (Ubuntu
+26.04 ships 4.4.1, Ghidra 12.2 needs 9.1). Use the wrapper shipped with Ghidra.
+
+1. Install Ghidra.
+2. Set `GHIDRA_DIR` to the Ghidra installation directory:
 
 ```bash
-apt install gradle
+export GHIDRA_DIR=/opt/ghidra
 ```
 
-3. Build extension for your Ghidra installation (replace `$GHIDRA_DIR` with your installation directory)
+3. Check the required Java version:
+
+```bash
+grep 'application.java.min' "$GHIDRA_DIR/Ghidra/application.properties"
+```
+
+4. Install a JDK of that version. For Ghidra 12.2 on Ubuntu 26.04:
+
+```bash
+sudo apt install openjdk-25-jdk
+```
+
+5. From the repository root, build the extension. The first run downloads
+   Gradle (about 150 MB), so it needs Internet access.
 
 ```bash
 cd ext_ghidra
-gradle -PGHIDRA_INSTALL_DIR=$GHIDRA_DIR
+"$GHIDRA_DIR/support/gradle/gradlew" -PGHIDRA_INSTALL_DIR="$GHIDRA_DIR"
 ```
+
+A successful build ends with `BUILD SUCCESSFUL` and writes
+`ext_ghidra/dist/ghidra_<version>_PUBLIC_<build date>_retsync.zip`. Deprecation
+warnings are expected.
+
+If your Ghidra release has no wrapper, or you are offline, install the Gradle
+version named by `application.gradle.min` from
+[gradle.org](https://gradle.org/releases) and run it in place of `gradlew`.
 
 ### Install the Ghidra extension
 
-1. From Ghidra projects manager: ``File`` -> ``Install Extensions...``, click on the
-   `+` sign and select the `ext_ghidra/dist/ghidra_*_retsync.zip` and click OK.
-   This will effectively extract the `retsync` folder from the zip into
-   `$GHIDRA_DIR/Extensions/Ghidra/`
-2. Restart Ghidra as requested
-3. After reloading Ghidra, open a module in CodeBrowser. It should tell you a
-   new extension plugin has been detected. Select "yes" to configure it. Then
-   tick "RetSyncPlugin" and click OK. The console should show something like:
+1. Start Ghidra:
+
+```bash
+"$GHIDRA_DIR/ghidraRun"
+```
+
+2. In the project window, open ``File`` -> ``Install Extensions...``.
+3. Click `+`, select the zip you built and click OK.
+4. Restart Ghidra.
+5. Open a program in CodeBrowser. When Ghidra reports a new plugin, select
+   "yes", tick "RetSyncPlugin" and click OK. If there is no prompt, open
+   ``File`` -> ``Configure``, click the plug icon and tick "RetSyncPlugin".
+6. Check the console shows something like:
 
 ```
 [*] retsync init
@@ -338,12 +366,16 @@ gradle -PGHIDRA_INSTALL_DIR=$GHIDRA_DIR
     imageBase: 0x1c0000000
 ```
 
-4. From Ghidra CodeBrowser tool: use toolbar icons or shortcuts to enable (``Alt+s``)/disable (``Alt+Shift+s``)/restart (``Alt+r``)
-   synchronization.
+7. Enable (``Alt+s``), disable (``Alt+Shift+s``) or restart (``Alt+r``)
+   synchronization from the toolbar or keyboard.
 
-A status window is also available from ``Windows`` -> ``RetSyncPlugin``. You
-generally want to drop it on the side to integrate it with the Ghidra
-environment windows.
+The status window is under ``Windows`` -> ``RetSyncPlugin``. Dock it beside the
+other Ghidra windows.
+
+### Ghidra build troubleshooting
+
+``unexpected token: :`` in `support/buildExtension.gradle` means Gradle is too
+old. Check with `gradle --version`, then build with the wrapper (step 5 above).
 
 
 ## Binary Ninja extension
