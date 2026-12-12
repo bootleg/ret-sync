@@ -112,6 +112,8 @@ public class RequestHandler {
             }
         } catch (JSONException exc) {
             rsplugin.cs.println(String.format("[x] fail to parse json request: %s\n<< %s", exc.toString(), payload));
+        } catch (RuntimeException exc) {
+            rsplugin.cs.println(String.format("[x] failed to handle request: %s\n<< %s", exc.toString(), payload));
         }
 
         return bExit;

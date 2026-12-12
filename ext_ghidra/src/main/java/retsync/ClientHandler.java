@@ -51,8 +51,11 @@ public class ClientHandler implements Runnable {
 
             while ((inputLine = in.readLine()) != null && !Thread.currentThread().isInterrupted()) {
                 plugin.reqHandler.lock();
-                bExit = plugin.reqHandler.parse(this, inputLine);
-                plugin.reqHandler.unlock();
+                try {
+                    bExit = plugin.reqHandler.parse(this, inputLine);
+                } finally {
+                    plugin.reqHandler.unlock();
+                }
 
                 if (bExit)
                     break;
