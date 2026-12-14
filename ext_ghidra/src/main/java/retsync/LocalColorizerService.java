@@ -38,7 +38,6 @@ Part of the code from package ColorizingPlugin / ghidra.app.plugin.core.colorize
 package retsync;
 
 import java.awt.Color;
-import java.io.IOException;
 
 import docking.widgets.EventTrigger;
 import docking.widgets.fieldpanel.field.Field;
@@ -55,9 +54,7 @@ import ghidra.app.util.viewer.listingpanel.PropertyBasedBackgroundColorModel;
 import ghidra.program.database.IntRangeMap;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.listing.Program;
-import ghidra.util.exception.CancelledException;
 import ghidra.util.exception.DuplicateNameException;
-import ghidra.util.task.TaskMonitor;
 
 public class LocalColorizerService {
     private RetSyncPlugin rsplugin;
@@ -135,13 +132,6 @@ public class LocalColorizerService {
         if (program != null) {
             program.flushEvents();
             cbColorPre();
-
-            try {
-                program.save("commit-cb-final", TaskMonitor.DUMMY);
-            } catch (CancelledException | IOException e) {
-                rsplugin.cs.println(String.format("[x] program.save exception: %s", e.getMessage()));
-            }
-
             program.flushEvents();
             program = null;
         }
