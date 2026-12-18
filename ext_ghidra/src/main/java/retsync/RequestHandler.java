@@ -198,9 +198,10 @@ public class RequestHandler {
                         String modname2 = getNormalizedFileName(mod.getString("path"));
                         modname2 = rsplugin.aliases.getOrDefault(modname2, modname2);
                         long base = mod.getLong("base");
+                        boolean added = bases.putIfAbsent(modname2, base) == null;
 
                         if (RetSyncPlugin.DEBUG_MODULES) {
-                            if (bases.putIfAbsent(modname2, base) == null) {
+                            if (added) {
                                 rsplugin.cs.println(String.format("               0x%x %s", base, modname2));
                             } else {
                                 rsplugin.cs.println(String.format("               0x%x %s [SKIPPED]", base, modname2));
