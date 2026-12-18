@@ -63,6 +63,8 @@ import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
 import ghidra.program.model.symbol.SymbolTable;
 import ghidra.program.util.ProgramLocation;
+import ghidra.util.exception.CancelledException;
+import ghidra.util.task.TaskMonitor;
 
 // @formatter:off
 @PluginInfo(
@@ -181,8 +183,16 @@ public class RetSyncPlugin extends ProgramPlugin {
 
         if (program != null) {
             if (program.equals(closedProgram)) {
+                boolean hadChanges = closedProgram.isChanged();
                 // cleanup state
                 clrs.cbColorFinal(program);
+                if (!hadChanges && closedProgram.isChanged() && closedProgram.canSave()) {
+                    try {
+                        closedProgram.save("commit-cb-final", TaskMonitor.DUMMY);
+                    } catch (CancelledException | IOException e) {
+                        cs.println(String.format("[x] program.save exception: %s", e.getMessage()));
+                    }
+                }
                 program = null;
                 syncEnabled = false;
             }
