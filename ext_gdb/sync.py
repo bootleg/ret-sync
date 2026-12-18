@@ -209,7 +209,7 @@ class DbgHelp():
     def get_mod_by_addr(maps, addr):
         for mod in maps:
             if (addr > mod[0]) and (addr < mod[1]):
-                return [mod[0], mod[3]]
+                return DbgHelp.get_mod_by_name(maps, mod[3])
         return None
 
     @staticmethod
