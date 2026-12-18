@@ -28,16 +28,18 @@ if 'qt_major_version' in binaryninjaui.__dict__ and binaryninjaui.qt_major_versi
     from PySide6 import QtCore
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout, QLabel, QWidget
-    from PySide6.QtGui import QKeySequence
+    from PySide6.QtGui import QKeySequence, QImage
 else:
     from PySide2 import QtCore
     from PySide2.QtCore import Qt
     from PySide2.QtWidgets import QApplication, QHBoxLayout, QVBoxLayout, QLabel, QWidget
-    from PySide2.QtGui import QKeySequence
+    from PySide2.QtGui import QKeySequence, QImage
 
 from binaryninjaui import UIAction, UIActionHandler
-from binaryninjaui import DockContextHandler
-
+from binaryninjaui import (
+    Sidebar, SidebarWidget, SidebarWidgetType,
+    SidebarWidgetLocation, SidebarContextSensitivity,
+)
 
 from .rsconfig import rs_log
 
@@ -48,12 +50,12 @@ class SyncStatus(object):
     RUNNING = "connected"
 
 
-# based on hellodockwidget.py
-# from https://github.com/Vector35/binaryninja-api/
-class SyncDockWidget(QWidget, DockContextHandler):
-    def __init__(self, parent, name, data):
-        QWidget.__init__(self, parent)
-        DockContextHandler.__init__(self, self, name)
+class SyncSidebarWidget(SidebarWidget):
+    _instance = None
+
+    def __init__(self, name, frame, data):
+        SidebarWidget.__init__(self, name)
+        SyncSidebarWidget._instance = self
         self.actionHandler = UIActionHandler()
         self.actionHandler.setupActionHandler(self)
 
@@ -83,11 +85,8 @@ class SyncDockWidget(QWidget, DockContextHandler):
         layout.addStretch()
         self.setLayout(layout)
 
-    def shouldBeVisible(self, view_frame):
-        if view_frame is None:
-            return False
-        else:
-            return True
+    def notifyViewChanged(self, view_frame):
+        pass
 
     def contextMenuEvent(self, event):
         self.m_contextMenuManager.show(self.m_menu, self.actionHandler)
@@ -119,6 +118,21 @@ class SyncDockWidget(QWidget, DockContextHandler):
         self.client_pgm.setText('n/a')
         self.client_dbg.setText('n/a')
 
-    @staticmethod
-    def create_widget(name, parent, data=None):
-        return SyncDockWidget(parent, name, data)
+
+class SyncSidebarWidgetType(SidebarWidgetType):
+    def __init__(self):
+        icon = QImage(56, 56, QImage.Format_RGB32)
+        icon.fill(0)
+        SidebarWidgetType.__init__(self, icon, "ret-sync")
+
+    def createWidget(self, frame, data):
+        return SyncSidebarWidget("ret-sync", frame, data)
+
+    def defaultLocation(self):
+        return SidebarWidgetLocation.RightContent
+
+    def contextSensitivity(self):
+        return SidebarContextSensitivity.SelfManagedSidebarContext
+
+
+Sidebar.addSidebarWidgetType(SyncSidebarWidgetType())
