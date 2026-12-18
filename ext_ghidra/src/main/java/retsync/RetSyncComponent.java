@@ -169,6 +169,8 @@ public class RetSyncComponent extends ComponentProvider {
                         rsplugin.cs.println(
                                 String.format("[x] %s failed, remote base of %s program unknown", cmd, pgm.getName()));
                     }
+                } else {
+                    rsplugin.cs.println(String.format("[sync] %s, sync not enabled", this.getName()));
                 }
             }
         };
